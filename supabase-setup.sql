@@ -119,6 +119,11 @@ using (
   and public.is_portfolio_admin()
 );
 
-insert into public.admin_users (user_id)
-values ('0210919d-ceaa-42fc-90b8-ce6c9e0c6c11')
-on conflict (user_id) do nothing;
+-- Pengunjung dan pengguna login boleh membaca konten
+grant select on table public.site_content to anon, authenticated;
+
+-- Hak perubahan hanya diberikan kepada role login.
+-- RLS tetap membatasi perubahan hanya untuk admin terdaftar.
+grant insert, update, delete
+on table public.site_content
+to authenticated;
