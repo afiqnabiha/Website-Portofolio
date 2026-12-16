@@ -1,4 +1,3 @@
--- Jalankan seluruh SQL ini di Supabase Dashboard > SQL Editor.
 create table if not exists public.site_content (
   id text primary key,
   content_html text not null,
