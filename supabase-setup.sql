@@ -118,3 +118,7 @@ using (
   bucket_id = 'portfolio-media'
   and public.is_portfolio_admin()
 );
+
+insert into public.admin_users (user_id)
+values ('0210919d-ceaa-42fc-90b8-ce6c9e0c6c11')
+on conflict (user_id) do nothing;
