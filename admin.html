@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Website | Afiq</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#15243a;background:#f4f7fb}*{box-sizing:border-box}body{margin:0}.top{background:#163b67;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}.top strong{letter-spacing:.08em}.wrap{max-width:1100px;margin:24px auto;padding:0 16px}.panel{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:22px;box-shadow:0 12px 35px #1734540d;margin-bottom:18px}.muted{color:#65748a;font-size:14px;line-height:1.6}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;background:#163b67;color:white;min-height:42px}button.secondary{background:#edf3f9;color:#163b67}button:disabled{opacity:.5;cursor:not-allowed}input{width:100%;padding:12px;border:1px solid #d9e1eb;border-radius:9px;margin:6px 0 14px;font:inherit}label{font-size:13px;font-weight:700}#editor{width:100%;height:70vh;border:1px solid #d9e1eb;border-radius:12px;background:#fff}#status{font-size:13px;color:#53657b;margin-top:10px}.hidden{display:none}.warning{background:#fff7e6;border:1px solid #f3d99a;border-radius:10px;padding:12px;color:#72530b;font-size:13px}.help{font-size:12px;color:#65748a}
+</style>
+</head>
+<body>
+<header class="top"><strong>AFIQ. / PANEL ADMIN</strong><span class="help" style="color:#dce8f5">Pengelola konten website</span></header>
+<div class="wrap">
+<section class="panel" id="setupNotice"><h2>Hubungkan Supabase</h2><p class="muted">Panel admin membutuhkan konfigurasi Supabase di file <code>config.js</code>. Isi Project URL dan anon/public key dari dashboard Supabase, lalu unggah ulang file ke GitHub.</p><div class="warning">Jangan pernah memasukkan <b>service_role key</b> atau secret key ke website.</div></section>
+<section class="panel" id="loginPanel"><h2>Masuk administrator</h2><p class="muted">Gunakan akun admin yang dibuat melalui dashboard Supabase.</p><form id="loginForm"><label>Email admin</label><input id="email" type="email" autocomplete="username" required><label>Password</label><input id="password" type="password" autocomplete="current-password" required><button type="submit">Masuk</button></form><div id="loginStatus" class="help"></div></section>
+<section class="panel hidden" id="editorPanel"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Editor visual</h2><p class="muted">Klik teks di pratinjau untuk mengedit. Klik foto untuk menggantinya. Tekan Simpan untuk menerbitkan perubahan.</p></div><div class="row"><button id="editToggle" class="secondary">Aktifkan edit</button><button id="saveBtn">Simpan perubahan</button><button id="logoutBtn" class="secondary">Keluar</button></div></div><div class="warning">Tips: klik teks langsung pada pratinjau untuk mengubahnya. Untuk mengganti foto, klik fotonya lalu pilih gambar baru. Jangan menghapus struktur elemen atau ID bagian jika tidak diperlukan.</div><iframe id="editor" title="Pratinjau website"></iframe><input id="imagePicker" type="file" accept="image/*" class="hidden"><div id="status">Siap.</div></section>
+</div>
+<script src="config.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const configured = window.SUPABASE_URL && window.SUPABASE_ANON_KEY && !window.SUPABASE_URL.includes('PASTE_') && !window.SUPABASE_ANON_KEY.includes('PASTE_');
+const setupNotice=document.getElementById('setupNotice'),loginPanel=document.getElementById('loginPanel'),editorPanel=document.getElementById('editorPanel');
+if(!configured){document.getElementById('loginStatus').textContent='Konfigurasi belum diisi. Ikuti README.md terlebih dahulu.';}
+else{
+ setupNotice.classList.add('hidden');
+ const db=createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);
+ const status=document.getElementById('status'),frame=document.getElementById('editor'),picker=document.getElementById('imagePicker');
+ let editing=false,selectedImage=null;
+ const say=t=>status.textContent=t;
+ async function showEditor(){loginPanel.classList.add('hidden');editorPanel.classList.remove('hidden');frame.src='index.html?adminPreview='+Date.now();}
+ async function checkSession(){const {data:{session}}=await db.auth.getSession();if(session)await showEditor();}
+ document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:document.getElementById('email').value,password:document.getElementById('password').value});document.getElementById('loginStatus').textContent=error?error.message:'Login berhasil.';if(!error)await showEditor();});
+ document.getElementById('editToggle').addEventListener('click',()=>{const doc=frame.contentDocument;if(!doc?.querySelector('main'))return;editing=!editing;doc.querySelector('main').contentEditable=String(editing);doc.querySelector('main').style.outline=editing?'3px dashed #2f6598':'none';document.getElementById('editToggle').textContent=editing?'Selesai mengedit':'Aktifkan edit';say(editing?'Mode edit aktif. Klik teks atau foto pada pratinjau.':'Mode edit dinonaktifkan.');});
+ frame.addEventListener('load',()=>{const doc=frame.contentDocument;if(!doc)return;doc.addEventListener('click',e=>{if(!editing)return;const img=e.target.closest('img');if(img){e.preventDefault();e.stopPropagation();selectedImage=img;picker.click();}},true);});
+ picker.addEventListener('change',async()=>{const file=picker.files?.[0];if(!file||!selectedImage)return; if(file.size>8*1024*1024){say('Ukuran foto maksimal 8 MB.');picker.value='';return;}say('Mengunggah foto…');const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');const path=`${Date.now()}-${crypto.randomUUID()}.${ext}`;const {error}=await db.storage.from('portfolio-media').upload(path,file,{upsert:false,contentType:file.type});if(error){say('Gagal mengunggah: '+error.message);return;}const {data}=db.storage.from('portfolio-media').getPublicUrl(path);selectedImage.src=data.publicUrl;selectedImage.removeAttribute('srcset');say('Foto berhasil diganti di pratinjau. Tekan Simpan perubahan untuk menyimpan.');picker.value='';});
+ document.getElementById('saveBtn').addEventListener('click',async()=>{const html=frame.contentDocument?.querySelector('main')?.innerHTML;if(!html){say('Pratinjau belum siap.');return;}say('Menyimpan perubahan…');const {error}=await db.from('site_content').upsert({id:'main',content_html:html,updated_at:new Date().toISOString()},{onConflict:'id'});say(error?'Gagal menyimpan: '+error.message:'Berhasil disimpan. Muat ulang website utama untuk melihat perubahan.');});
+ document.getElementById('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();editorPanel.classList.add('hidden');loginPanel.classList.remove('hidden');});
+ checkSession();
+}
+</script>
+</body></html>
