@@ -176,8 +176,11 @@
         img.alt = photo.title || 'Foto portofolio';
         img.loading = 'lazy';
         img.style.width = '100%';
-        img.style.height = '220px';
-        img.style.objectFit = 'cover';
+        img.style.height = 'auto';
+        img.style.maxHeight = '500px';
+        img.style.objectFit = 'contain';
+        img.style.display = 'block';
+        img.style.background = '#ffffff';
 
         card.appendChild(img);
 
