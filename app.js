@@ -210,8 +210,16 @@
       target.after(section);
     });
 
-    // Animasi reveal
-    // Mengaktifkan animasi reveal
+    //
+// Animasi reveal
+const revealElements = main.querySelectorAll('.reveal');
+
+// Tampilkan konten terlebih dahulu agar tidak blank
+revealElements.forEach(el => {
+  el.classList.add('visible');
+});
+
+// Aktifkan animasi untuk elemen yang belum terlihat
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
@@ -222,18 +230,7 @@ if ('IntersectionObserver' in window) {
     });
   }, { threshold: 0.05 });
 
-  main.querySelectorAll('.reveal').forEach(el => {
+  revealElements.forEach(el => {
     observer.observe(el);
   });
-} else {
-  main.querySelectorAll('.reveal').forEach(el => {
-    el.classList.add('visible');
-  });
 }
-
-// Pengaman agar konten tidak terus tersembunyi
-setTimeout(() => {
-  main.querySelectorAll('.reveal').forEach(el => {
-    el.classList.add('visible');
-  });
-}, 1500);
