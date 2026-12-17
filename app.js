@@ -211,25 +211,29 @@
     });
 
     // Animasi reveal
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.12 });
+    // Mengaktifkan animasi reveal
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.05 });
 
-      main.querySelectorAll('.reveal').forEach(el => {
-        observer.observe(el);
-      });
-    }
+  main.querySelectorAll('.reveal').forEach(el => {
+    observer.observe(el);
+  });
+} else {
+  main.querySelectorAll('.reveal').forEach(el => {
+    el.classList.add('visible');
+  });
+}
 
-    console.log('Foto portofolio berhasil dimuat.');
-
-  } catch (error) {
-    console.error('Gagal memuat konten website:', error);
-    window.__portfolioAppStarted = false;
-  }
-})();
+// Pengaman agar konten tidak terus tersembunyi
+setTimeout(() => {
+  main.querySelectorAll('.reveal').forEach(el => {
+    el.classList.add('visible');
+  });
+}, 1500);
