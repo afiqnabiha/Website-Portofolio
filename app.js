@@ -31,9 +31,10 @@
     const main = document.querySelector('main');
     if (!main) return;
 
-    if (content?.content_html) {
-      main.innerHTML = content.content_html;
-    }
+    // Sementara menonaktifkan penggantian seluruh konten utama
+// if (content?.content_html) {
+//   main.innerHTML = content.content_html;
+// }
 
     // Mengambil foto dari database
     const { data: photos, error: photoError } = await supabase
