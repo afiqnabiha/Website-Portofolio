@@ -220,18 +220,25 @@ revealElements.forEach(el => {
   el.classList.add('visible');
 });
 
-// Aktifkan animasi untuk elemen yang belum terlihat
-if ('IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.05 });
 
-  revealElements.forEach(el => {
-    observer.observe(el);
-  });
-}
+  // Aktifkan animasi untuk elemen yang belum terlihat
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.05 });
+
+    revealElements.forEach(el => {
+      observer.observe(el);
+    });
+  }
+
+  } catch (error) {
+    console.error('Portfolio gagal dimuat:', error);
+    window.__portfolioAppStarted = false;
+  }
+})();
