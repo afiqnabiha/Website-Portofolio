@@ -114,7 +114,23 @@
     } else {
       console.log('Belum ada konten tambahan di site_content.');
     }
+// ==========================================
+    // TOMBOL DOWNLOAD CV DI HERO
+    // ==========================================
 
+    const heroCta = main.querySelector('#home .hero-cta');
+
+    if (heroCta && !heroCta.querySelector('[data-cv-button]')) {
+      const cvButton = document.createElement('a');
+
+      cvButton.href = './assetss/CV_Muhammad_Afiq_Nabiha.pdf';
+      cvButton.className = 'btn secondary';
+      cvButton.textContent = 'Download CV ↓';
+      cvButton.setAttribute('download', 'CV_Muhammad_Afiq_Nabiha.pdf');
+      cvButton.setAttribute('data-cv-button', 'true');
+
+      heroCta.appendChild(cvButton);
+    }
     // ==========================================
     // 5. AMBIL FOTO DARI DATABASE
     // ==========================================
