@@ -6,8 +6,13 @@
 
   const main = document.querySelector('main');
 
+  if (!main) {
+    console.warn('Elemen main tidak ditemukan.');
+    return;
+  }
+
   // ==========================================
-  // 1. PENGAMAN TAMPILAN DAN ANIMASI REVEAL
+  // 1. PENGATURAN TAMPILAN DAN ANIMASI
   // ==========================================
 
   function activateReveal() {
@@ -15,35 +20,49 @@
 
     const elements = main.querySelectorAll('.reveal');
 
-    // Pastikan semua konten langsung terlihat
     elements.forEach(el => {
       el.classList.add('visible');
     });
-
-    // Aktifkan observer untuk elemen berikutnya
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.05 });
-
-      elements.forEach(el => observer.observe(el));
-    }
-  }
-
-  activateReveal();
-
-  if (!main) {
-    console.warn('Elemen main tidak ditemukan.');
-    return;
   }
 
   // ==========================================
-  // 2. PERIKSA KONFIGURASI SUPABASE
+  // 2. FILTER PROYEK
+  // ==========================================
+
+  function activateProjectFilters() {
+    if (main.dataset.filtersInitialized === 'true') return;
+
+    main.dataset.filtersInitialized = 'true';
+
+    main.addEventListener('click', event => {
+      const button = event.target.closest('.filter');
+
+      if (!button || !main.contains(button)) return;
+
+      const filter = button.dataset.filter;
+
+      main.querySelectorAll('.filter').forEach(item => {
+        item.classList.remove('active');
+      });
+
+      button.classList.add('active');
+
+      main.querySelectorAll('.project').forEach(card => {
+        const categories = (card.dataset.category || '').split(/\s+/);
+
+        card.style.display =
+          filter === 'all' || categories.includes(filter)
+            ? 'block'
+            : 'none';
+      });
+    });
+  }
+
+  activateReveal();
+  activateProjectFilters();
+
+  // ==========================================
+  // 3. PERIKSA KONFIGURASI SUPABASE
   // ==========================================
 
   const url = window.SUPABASE_URL;
@@ -62,28 +81,67 @@
     const supabase = createClient(url, key);
 
     // ==========================================
-    // 3. AMBIL FOTO DARI DATABASE
+    // 4. AMBIL KONTEN WEBSITE DARI DATABASE
     // ==========================================
 
-    const { data: photos, error } = await supabase
-      .from('portfolio_photos')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const {
+      data: savedContent,
+      error: contentError
+    } = await supabase
+      .from('site_content')
+      .select('content_html')
+      .eq('id', 'main')
+      .maybeSingle();
 
-    if (error) throw error;
+    if (contentError) {
+      console.warn(
+        'Konten website gagal dimuat:',
+        contentError.message
+      );
+    } else if (
+      savedContent &&
+      typeof savedContent.content_html === 'string' &&
+      savedContent.content_html.trim() !== ''
+    ) {
+      // Tampilkan konten yang telah disimpan melalui Admin
+      main.innerHTML = savedContent.content_html;
 
-    // Tidak ada foto? Website tetap berjalan normal.
-    if (!photos || photos.length === 0) {
-      console.log('Belum ada foto tambahan.');
-      return;
+      console.log('Konten website berhasil dimuat dari Supabase.');
+
+      // Aktifkan kembali fitur setelah HTML diperbarui
+      activateReveal();
+      activateProjectFilters();
+    } else {
+      console.log('Belum ada konten tambahan di site_content.');
     }
+
+    // ==========================================
+    // 5. AMBIL FOTO DARI DATABASE
+    // ==========================================
 
     // Hapus foto dinamis lama agar tidak duplikat
     main.querySelectorAll('[data-dynamic-photo="true"]')
       .forEach(el => el.remove());
 
+    const {
+      data: photos,
+      error: photoError
+    } = await supabase
+      .from('portfolio_photos')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (photoError) throw photoError;
+
+    // Tidak ada foto tambahan
+    if (!photos || photos.length === 0) {
+      activateReveal();
+      console.log('Belum ada foto tambahan.');
+      return;
+    }
+
     // ==========================================
-    // 4. PENGATURAN KATEGORI FOTO
+    // 6. PENGATURAN KATEGORI FOTO
     // ==========================================
 
     const categorySettings = {
@@ -91,18 +149,22 @@
         title: 'Foto Tentang Saya',
         target: '#about'
       },
+
       projects: {
         title: 'Dokumentasi Proyek',
         target: '#work'
       },
+
       certificates: {
         title: 'Sertifikat & Penghargaan',
         target: '#education'
       },
+
       new_section: {
         title: 'Foto Tambahan',
         target: '#moments'
       },
+
       other: {
         title: 'Dokumentasi Lainnya',
         target: '#moments'
@@ -110,8 +172,7 @@
     };
 
     // ==========================================
-    // 5. FOTO GALLERY
-    // Masuk ke kolase Beyond the Desk
+    // 7. FOTO GALLERY
     // ==========================================
 
     const gallerySide = main.querySelector(
@@ -139,10 +200,12 @@
         }
 
         const card = document.createElement('div');
+
         card.className = 'gallery reveal';
         card.dataset.dynamicPhoto = 'true';
 
         const img = document.createElement('img');
+
         img.src = photo.image_url;
         img.alt = photo.title || 'Foto dokumentasi';
         img.loading = 'lazy';
@@ -151,18 +214,19 @@
 
         if (photo.title) {
           const caption = document.createElement('p');
+
+          caption.className = 'gallery-caption';
           caption.textContent = photo.title;
+
           card.appendChild(caption);
         }
 
         gallerySide.appendChild(card);
       });
-    } else if (galleryPhotos.length) {
-      console.warn('Kolase Gallery tidak ditemukan.');
     }
 
     // ==========================================
-    // 6. KELOMPOKKAN FOTO BERDASARKAN KATEGORI
+    // 8. KELOMPOKKAN FOTO BERDASARKAN KATEGORI
     // ==========================================
 
     const grouped = new Map();
@@ -183,11 +247,12 @@
     });
 
     // ==========================================
-    // 7. BUAT BAGIAN FOTO TAMBAHAN
+    // 9. BUAT BAGIAN FOTO TAMBAHAN
     // ==========================================
 
     grouped.forEach((items, category) => {
       const setting = categorySettings[category];
+
       const target = main.querySelector(setting.target);
 
       if (!target) {
@@ -199,15 +264,19 @@
       }
 
       const section = document.createElement('section');
+
       section.className = 'dynamic-photo-section';
       section.dataset.dynamicPhoto = 'true';
       section.style.padding = '35px 6%';
 
       const heading = document.createElement('h2');
+
       heading.textContent = setting.title;
+
       section.appendChild(heading);
 
       const grid = document.createElement('div');
+
       grid.style.display = 'grid';
       grid.style.gridTemplateColumns =
         'repeat(auto-fit, minmax(200px, 1fr))';
@@ -229,11 +298,13 @@
         }
 
         const card = document.createElement('article');
+
         card.style.overflow = 'hidden';
         card.style.borderRadius = '15px';
         card.style.background = 'var(--card-bg, #fff)';
 
         const img = document.createElement('img');
+
         img.src = photo.image_url;
         img.alt = photo.title || 'Foto portofolio';
         img.loading = 'lazy';
@@ -248,17 +319,22 @@
 
         if (photo.title || photo.description) {
           const info = document.createElement('div');
+
           info.style.padding = '14px';
 
           if (photo.title) {
             const title = document.createElement('h3');
+
             title.textContent = photo.title;
+
             info.appendChild(title);
           }
 
           if (photo.description) {
             const desc = document.createElement('p');
+
             desc.textContent = photo.description;
+
             info.appendChild(desc);
           }
 
@@ -274,10 +350,13 @@
       }
     });
 
-    // Aktifkan reveal untuk foto yang baru ditambahkan
+    // ==========================================
+    // 10. AKTIFKAN KEMBALI ANIMASI
+    // ==========================================
+
     activateReveal();
 
-    console.log('Foto portofolio berhasil dimuat.');
+    console.log('Website dan foto berhasil dimuat.');
 
   } catch (error) {
     console.error('Portfolio gagal dimuat:', error);
